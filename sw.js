@@ -1,7 +1,7 @@
 // 마운자로 기록 — 인터넷 없이도 열리게 (서비스 워커)
 // 화면(HTML)은 인터넷이 되면 새 판을 먼저 받고, 안 되면 저장해 둔 것을 연다.
 // 아이콘 · 글꼴은 한 번 받으면 저장해 두고 쓴다. 기록 자체는 폰 저장소(localStorage)에 있어 여기와 상관없다.
-const CACHE = 'mj-1.0.0';
+const CACHE = 'mj-1.1.0';
 const CORE = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {
