@@ -128,7 +128,7 @@ main{position:relative;z-index:1;padding:8px 18px calc(var(--sab) + 112px)}
 .chart text{font:600 10.5px "Pretendard Variable",sans-serif;fill:var(--sub)}
 .pills{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
 .wrow{display:flex;justify-content:space-between;align-items:flex-end;gap:8px}
-.spark svg{display:block}
+.spark svg{display:block;overflow:visible}
 .goaltxt{display:flex;justify-content:space-between;font-size:12.5px;font-weight:600;color:var(--sub);margin-top:7px}
 .goaltxt b{color:var(--ink);font-weight:800}
 .gbar{margin-top:12px}
@@ -358,6 +358,40 @@ button{touch-action:manipulation}
 .drow.add b{color:var(--sub);font-weight:700}
 .drow .chev{margin-left:auto;color:var(--idle);font-size:20px;line-height:1}
 
+/* ---------- 움직임 (12/07 시안 13) — 들어올 때만 (탭 바꾸기 · 처음 열 때) · 카드는 화면에 보일 때 차례로 · 아이폰 '동작 줄이기' 면 안 움직임 ---------- */
+@keyframes mvUp{from{opacity:0;transform:translateY(var(--mvY,18px))}}
+@keyframes mvIn{from{opacity:0}}
+@keyframes mvPop{0%{opacity:0;transform:scale(.4)}60%{opacity:1;transform:scale(1.1)}100%{transform:none}}
+@keyframes mvTap{0%{transform:scale(.86)}60%{transform:scale(1.07)}100%{transform:none}}
+@keyframes mvFill{from{width:0}}
+@keyframes mvRise{from{opacity:0;transform:translateY(18px) scale(.84)}}
+@keyframes mvPulse{50%{stroke-width:5px}}
+.mv:not(.mvin){opacity:0}
+.mv.mvin{animation:mvUp .5s cubic-bezier(.2,.8,.2,1) var(--d,0ms) both}
+.mvin .bar i{animation:mvFill .95s cubic-bezier(.25,.8,.25,1) calc(var(--d,0ms) + .22s) both}
+.mvin .pet svg{animation:mvRise .8s cubic-bezier(.2,.8,.2,1) var(--d,0ms) both}
+.mvin .wd i{animation:mvPop .45s cubic-bezier(.3,1.3,.5,1) calc(var(--d,0ms) + .12s + var(--k,0) * 45ms) both}
+.mvin .cd i,.cal.wave .cd i{animation:mvPop .4s cubic-bezier(.3,1.3,.5,1) calc(var(--d,0ms) + .06s + var(--k,0) * 22ms) both}
+.mvin .chips .chip,.mvin .mchips .mchip{animation:mvPop .4s cubic-bezier(.3,1.3,.5,1) calc(var(--d,0ms) + .12s + var(--k,0) * 35ms) both}
+.list.mvin>.row,.list.mvin>.mon{--mvY:12px;animation:mvUp .42s cubic-bezier(.2,.8,.2,1) calc(var(--d,0ms) + .1s + var(--k,0) * 30ms) both}
+.mvin .sgrid>div{--mvY:10px;animation:mvUp .42s cubic-bezier(.2,.8,.2,1) calc(var(--d,0ms) + .08s + var(--k,0) * 40ms) both}
+.mvin .pills .pill{animation:mvIn .4s ease-out calc(var(--d,0ms) + .95s + var(--k,0) * 90ms) both}
+.mvin .bmap .z{animation:mvIn .4s ease-out calc(var(--d,0ms) + .2s + var(--k,0) * 45ms) both}
+.mvin .bmap .z.rec rect{animation:mvPulse .55s ease-in-out calc(var(--d,0ms) + .85s) 2}
+.top h1.mvt{--mvY:8px;animation:mvUp .38s cubic-bezier(.2,.8,.2,1) both}
+.tab.on svg.i{animation:mvTap .38s cubic-bezier(.3,1.4,.5,1)}
+.chips .chip.tap{animation:mvTap .3s cubic-bezier(.3,1.4,.5,1)}
+.sheet{box-shadow:0 60px 0 var(--bg)}
+/* 누를 때 살짝 눌림 · 아래 칸은 살짝 튕기며 올라옴 · 알림 띠도 */
+:is(.cta,.wbtn,.nbtn,.drow,.doses button,.seg button,.rbtn,.cnav button,.cd,.alert .go,.pens button,.list .row,.wcur,button.g-row,.x,.hint-x){transition:transform .12s ease-out}
+:is(.cta,.wbtn,.nbtn,.drow,.doses button,.seg button,.rbtn,.cnav button,.cd,.alert .go,.pens button,.x,.hint-x):active{transform:scale(.94)}
+:is(.list .row,.wcur,button.g-row):active{transform:scale(.98)}
+.fab i{transition:transform .15s ease-out}
+.fab:active i{transform:scale(.9)}
+.open .sheet{transition:transform .36s cubic-bezier(.25,1.08,.4,1)}
+.toast{transition:opacity .2s,transform .38s cubic-bezier(.22,1.3,.36,1)}
+@media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}.mv{opacity:1!important}}
+
 </style>
 </head>
 <body>
@@ -430,7 +464,12 @@ const SCREEN = qs.get('screen');
 /* 보기 자료 (시안 찍기) 에는 기념 · 백업 · 펜을 고를 때만 — ?extra=cheer,backup,pens */
 const EXTRA = new Set((qs.get('extra') || '').split(',').filter(Boolean));
 if (qs.has('frame')) document.documentElement.classList.add('frame');
-if (SCREEN) document.documentElement.classList.add('noanim');
+if (SCREEN && !qs.has('t')) document.documentElement.classList.add('noanim');
+/* 움직임 (12/07 시안 13 나 '차례로 · 쫙') — 가 · 다 까지 세 가지 판은 tools\index_motion3_proto.html */
+const FREEZE = DEMO && qs.has('t') ? +qs.get('t') : null;   /* 시안 찍기 — 들어온 뒤 그 순간 (ms) 에 멈춤 */
+const RM = matchMedia('(prefers-reduced-motion: reduce)');
+const MOVE = () => !RM.matches && !(SCREEN && FREEZE === null);
+const MVP = { sweep: 1000, stag: 70 };   /* 그래프 쫙 (ms) · 카드 사이 (ms) */
 
 const H = 3600e3, D = 24 * H, W7 = 7 * D;
 const NOW_FIX = DEMO && qs.get('now') ? new Date(qs.get('now')).getTime() : null;
@@ -768,11 +807,12 @@ function drugChart(w) {
     if (!s.fut) prevDose = s.dose;
   }
   return `<svg class="chart" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">
-<defs><linearGradient id="gv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--pur);stop-opacity:.2"/><stop offset="1" style="stop-color:var(--pur);stop-opacity:0"/></linearGradient></defs>
+<defs><linearGradient id="gv" x1="0" y1="0" x2="0" y2="1"><stop offset="0" style="stop-color:var(--pur);stop-opacity:.2"/><stop offset="1" style="stop-color:var(--pur);stop-opacity:0"/></linearGradient>
+<clipPath id="ckl"><rect class="ck" x="0" y="0" width="${w}" height="${h}"/></clipPath></defs>
 <line class="base" x1="0" x2="${w}" y1="${Y(0)}" y2="${Y(0)}"/>
-<path d="${pathOf(past, X, Y)}L${X(n).toFixed(1)} ${Y(0)}L${X(x0)} ${Y(0)}Z" fill="url(#gv)"/>
-<path class="lv" d="${pathOf(past, X, Y)}"/><path class="lvf" d="${pathOf(fut, X, Y)}"/>
-${mk}${lab}<circle class="halo" cx="${X(n).toFixed(1)}" cy="${Y(vNow).toFixed(1)}" r="11"/><circle class="dot" cx="${X(n).toFixed(1)}" cy="${Y(vNow).toFixed(1)}" r="6"/></svg>`;
+<g clip-path="url(#ckl)"><path d="${pathOf(past, X, Y)}L${X(n).toFixed(1)} ${Y(0)}L${X(x0)} ${Y(0)}Z" fill="url(#gv)"/>
+<path class="lv" d="${pathOf(past, X, Y)}"/><path class="lvf" d="${pathOf(fut, X, Y)}"/>${mk}</g>
+${lab}<circle class="halo" cx="${X(n).toFixed(1)}" cy="${Y(vNow).toFixed(1)}" r="11"/><circle class="dot ride" data-on=".lv" cx="${X(n).toFixed(1)}" cy="${Y(vNow).toFixed(1)}" r="6"/></svg>`;
 }
 function weekStats() {
   const s = shotsSorted(), last = s[s.length - 1]; if (!last) return null;
@@ -786,7 +826,7 @@ function spark(w, h) {
   const x0 = xs[0], x1 = xs[xs.length - 1], lo = Math.min(...ys), hi = Math.max(...ys), sp = Math.max(0.5, hi - lo);
   const X = t => 5 + (t - x0) / ((x1 - x0) || 1) * (w - 12), Y = v => 6 + (hi - v) / sp * (h - 12);
   const d = ys.map((v, i) => (i ? 'L' : 'M') + X(xs[i]).toFixed(1) + ' ' + Y(v).toFixed(1)).join('');
-  return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><path class="wl" d="${d}"/><circle class="wlast" cx="${X(x1).toFixed(1)}" cy="${Y(ys[ys.length - 1]).toFixed(1)}" r="5"/></svg>`;
+  return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><clipPath id="spk"><rect class="ck" x="0" y="0" width="${w}" height="${h}"/></clipPath><path class="wl" clip-path="url(#spk)" d="${d}"/><circle class="wlast ride" data-on=".wl" cx="${X(x1).toFixed(1)}" cy="${Y(ys[ys.length - 1]).toFixed(1)}" r="5"/></svg>`;
 }
 function weightChart(w, range, cid = 'wc') {
   const ws = weightsSorted(); if (!ws.length) return '';
@@ -806,7 +846,8 @@ function weightChart(w, range, cid = 'wc') {
   for (let v = yLo; v <= yHi + 1e-9; v += st) g += `<line class="grid" x1="${L}" x2="${L + iw}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"/><text x="${L - 6}" y="${(Y(v) + 3.5).toFixed(1)}" text-anchor="end">${v}</text>`;
   if (showGoal) g += `<line class="goal" x1="${L}" x2="${L + iw}" y1="${Y(goal).toFixed(1)}" y2="${Y(goal).toFixed(1)}"/><text class="goalt" x="${L + iw + 6}" y="${(Y(goal) + 3.5).toFixed(1)}">목표 ${goal}</text>`;
   const sy = T + ih + SG, s = shotsSorted();
-  let strip = `<text x="${L - 6}" y="${sy + 11}" text-anchor="end">용량</text>`;
+  let strip = '';
+  const stripLab = `<text x="${L - 6}" y="${sy + 11}" text-anchor="end">용량</text>`;
   for (let i = 0; i < s.length; i++) {
     const a = Math.max(s[i].t, x0), b = Math.min(i + 1 < s.length ? s[i + 1].t : n, x1);
     if (b <= a) continue;
@@ -829,9 +870,9 @@ function weightChart(w, range, cid = 'wc') {
   const avg = pts.map(([t], i) => { let s = 0, c = 0; for (let j = i; j >= 0 && pts[j][0] > t - 7 * D + H; j--) { s += pts[j][1]; c++; } return [t, s / c]; });
   const aLine = avg.filter(p => p[0] < x0).slice(-1).concat(avg.filter(p => p[0] >= x0));
   const dots = vis.length <= 60 ? vis.slice(0, -1).map(p => `<circle class="wd" cx="${X(p[0]).toFixed(1)}" cy="${Y(p[1]).toFixed(1)}" r="2.4"/>`).join('') : '';
-  return `<svg class="chart" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><clipPath id="${cid}"><rect x="${L}" y="0" width="${iw + 6}" height="${h}"/></clipPath>
-${g}<g class="strip">${strip}</g><g clip-path="url(#${cid})"><path class="wl raw" d="${pathOf(line, X, Y)}"/>${dots}<path class="wavg" d="${smooth(aLine.map(p => [X(p[0]), Y(p[1])]))}"/></g>
-<circle class="wlast" cx="${X(lp[0]).toFixed(1)}" cy="${Y(lp[1]).toFixed(1)}" r="5"/><text class="wlastt" x="${(X(lp[0]) + 9).toFixed(1)}" y="${(Y(lp[1]) - 8).toFixed(1)}">${f1(lp[1])}</text></svg>`;
+  return `<svg class="chart" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}"><clipPath id="${cid}"><rect x="${L}" y="0" width="${iw + 6}" height="${h}"/></clipPath><clipPath id="${cid}k"><rect class="ck" x="${L}" y="0" width="${w - L}" height="${h}"/></clipPath>
+${g}<g class="strip">${stripLab}</g><g clip-path="url(#${cid}k)"><g class="strip">${strip}</g><g clip-path="url(#${cid})"><path class="wl raw" d="${pathOf(line, X, Y)}"/>${dots}<path class="wavg" d="${smooth(aLine.map(p => [X(p[0]), Y(p[1])]))}"/></g></g>
+<circle class="wlast ride" data-on=".wl.raw" cx="${X(lp[0]).toFixed(1)}" cy="${Y(lp[1]).toFixed(1)}" r="5"/><text class="wlastt tail" x="${(X(lp[0]) + 9).toFixed(1)}" y="${(Y(lp[1]) - 8).toFixed(1)}">${f1(lp[1])}</text></svg>`;
 }
 
 /* ---------- 홈 화면에 추가 안내 ---------- */
@@ -840,6 +881,124 @@ const STANDALONE = navigator.standalone === true || matchMedia('(display-mode: s
 const hintOff = () => { try { return localStorage.getItem('mj.hint.off') === '1'; } catch (e) { return true; } };
 const hintHTML = () => ((IOS && !STANDALONE && !DEMO && !qs.has('frame')) || qs.has('hint')) && !hintOff()
   ? `<section class="hint"><span class="hint-ic">${IC.share}</span><div class="hint-t"><b>홈 화면에 추가해서 써요</b><span>Safari 아래 공유 단추 → '홈 화면에 추가' · 기록은 그 아이콘 쪽에 따로 저장돼요</span></div><button class="hint-x" data-act="hint-off" aria-label="안내 닫기">${IC.x}</button></section>` : '';
+
+/* ---------- 움직임 (12/07 시안 13) ----------
+   들어올 때만 움직임: 탭 바꾸기 · 처음 열 때 — 저장하고 다시 그릴 때 · 앱으로 돌아왔을 때는 그대로
+   카드는 화면에 보일 때 차례로 올라오고 · 그래프는 왼쪽부터 쫙 그려지며 점이 선을 따라감 · 숫자는 세어 감 */
+const easeO = p => 1 - Math.pow(1 - p, 3);
+const easeIO = p => (p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2);
+const backO = p => 1 + 2.70158 * Math.pow(p - 1, 3) + 1.70158 * Math.pow(p - 1, 2);
+function play(d, dur, fn, ez = easeO) {
+  const t0 = performance.now();
+  const step = () => {
+    const e = FREEZE ?? performance.now() - t0, p = Math.min(1, Math.max(0, (e - d) / dur));
+    fn(ez(p), p);
+    if (p < 1 && FREEZE === null) requestAnimationFrame(step);
+  };
+  step();
+}
+const ptsOf = d => d.slice(1).split('L').map(s => s.trim().split(/\s+/).map(Number));
+function yAt(P, x) {
+  if (x <= P[0][0]) return P[0][1];
+  for (let i = 1; i < P.length; i++) if (P[i][0] >= x) { const [a, b] = P[i - 1], [c, e] = P[i]; return c === a ? e : b + (e - b) * (x - a) / (c - a); }
+  return P[P.length - 1][1];
+}
+/* 그래프 쫙 — 가림 칸 (.ck) 을 왼쪽부터 넓힘 · 점 (.ride) 은 data-on 선을 따라 지금 · 마지막 날까지 · 닿으면 톡 + 둘레 (.halo) · 값 글씨 (.tail)
+   swPrime = 그리기 전 모습 (다 가림) · 끝 값은 data 에 넣어 둠 */
+function swPrime(svg) {
+  const ck = svg.querySelector('.ck'); if (!ck || ck.dataset.w) return;
+  const rd = svg.querySelector('.ride'), halo = svg.querySelector('.halo');
+  ck.dataset.w = ck.getAttribute('width'); ck.setAttribute('width', 0);
+  if (rd) { rd.dataset.f = [rd.getAttribute('cx'), rd.getAttribute('cy'), rd.getAttribute('r')].join(' '); rd.setAttribute('r', 0); }
+  if (halo) { halo.dataset.r = halo.getAttribute('r'); halo.setAttribute('r', 0); }
+  svg.querySelectorAll('.tail').forEach(t => { t.style.opacity = 0; });
+}
+function sweep(svg, d) {
+  const ck = svg.querySelector('.ck'); if (!ck) return;
+  swPrime(svg);
+  const x0 = +ck.getAttribute('x'), W = +ck.dataset.w;
+  const rd = svg.querySelector('.ride'), line = rd ? svg.querySelector(rd.dataset.on) : null;
+  const P = line ? ptsOf(line.getAttribute('d')) : null;
+  const [rx, ry, rr] = rd ? rd.dataset.f.split(' ').map(Number) : [0, 0, 0];
+  const halo = svg.querySelector('.halo'), hr = halo ? +halo.dataset.r : 0;
+  const tails = [...svg.querySelectorAll('.tail')];
+  const ez = P ? easeIO : easeO, dur = MVP.sweep, kA = P ? Math.min(1, Math.max(0, (rx - x0) / W)) : 1;
+  let lo = 0, hi = 1;
+  for (let i = 0; i < 22; i++) { const m = (lo + hi) / 2; if (ez(m) < kA) lo = m; else hi = m; }
+  play(d, dur, (k, p) => {
+    ck.setAttribute('width', (W * k).toFixed(1));
+    if (P) { const x = Math.min(x0 + W * k, rx); rd.setAttribute('cx', x.toFixed(1)); rd.setAttribute('cy', (x >= rx ? ry : yAt(P, x)).toFixed(1)); rd.setAttribute('r', p > 0 ? rr : 0); }
+    if (p >= 1) delete ck.dataset.w;
+  }, ez);
+  play(d + hi * dur, 460, (k, p) => {
+    if (rd && p > 0) rd.setAttribute('r', (rr * (1 + .5 * Math.sin(Math.PI * p))).toFixed(2));
+    if (halo) halo.setAttribute('r', (hr * backO(p)).toFixed(2));
+    for (const t of tails) t.style.opacity = p < 1 ? p : '';
+  }, p => p);
+}
+/* 숫자 세기 — data-n (끝 값) · data-from (처음 값) · data-f="s" 면 + − 붙임 */
+function countIn(root, d) {
+  for (const el of root.querySelectorAll('[data-n]')) {
+    const to = +el.dataset.n, from = +el.dataset.from, fin = el.textContent, fmt = el.dataset.f === 's' ? sign : f1;
+    if (isNaN(to) || isNaN(from) || Math.abs(to - from) < 0.05) continue;
+    play(d, 850, k => { el.textContent = k >= 1 ? fin : fmt(from + (to - from) * k); });
+  }
+}
+/* 카드 — 들어올 때 모두 숨겨 두고 (.mv) 화면에 조금 보이면 차례로 (.mvin) · 그래프는 반 넘게 보일 때 쫙 (탭 바 뒤에서 그려지지 않게) */
+let mvWait = [], swWait = [], mvRaf = 0;
+const mvLim = () => $('#tabs').getBoundingClientRect().top - 12;
+const seen = (el, lim) => { const r = el.getBoundingClientRect(); return r.top < lim - Math.min(60, r.height / 2) && r.bottom > 0; };
+function mvArm(pg) {
+  mvWait = []; swWait = [];
+  if (!MOVE()) return;
+  for (const el of pg.children) { el.classList.add('mv'); mvWait.push(el); }
+  pg.querySelectorAll('.chips,.mchips,.list,.sgrid,.pills').forEach(c => [...c.children].forEach((x, i) => x.style.setProperty('--k', Math.min(i, 12))));
+  pg.querySelectorAll('.bmap .z').forEach((z, i) => z.style.setProperty('--k', i));
+  if (FREEZE !== null && qs.get('scroll')) {   /* 시안 찍기 — 처음 보이던 카드는 이미 다 움직인 것으로 · 내린 뒤 새로 보이는 것만 */
+    const lim = mvLim();
+    mvWait = mvWait.filter(el => { if (seen(el, lim)) { el.classList.remove('mv'); return false; } return true; });
+    window.scrollTo(0, +qs.get('scroll'));
+  }
+  mvCheck();
+}
+function mvCheck() {
+  const lim = mvLim();
+  let k = 0;
+  mvWait = mvWait.filter(el => {
+    if (!el.isConnected) return false;
+    if (!seen(el, lim)) return true;
+    const d = Math.min(k++, 6) * MVP.stag;
+    el.style.setProperty('--d', d + 'ms');
+    el.classList.add('mvin');
+    el.querySelectorAll('svg .ck').forEach(c => { const sv = c.closest('svg'); swPrime(sv); swWait.push({ sv, d: d + 180 }); });
+    countIn(el, d + 150);
+    if (FREEZE === null) setTimeout(() => el.classList.remove('mv', 'mvin'), d + 2600);
+    return false;
+  });
+  swWait = swWait.filter(w => {
+    if (!w.sv.isConnected) return false;
+    const r = w.sv.getBoundingClientRect();
+    if (r.top + r.height * .6 >= lim || r.bottom <= 0) { w.d = 120; return true; }   /* 나중에 보이면 곧바로 */
+    sweep(w.sv, w.d);
+    return false;
+  });
+}
+addEventListener('scroll', () => { if ((mvWait.length || swWait.length) && !mvRaf) mvRaf = requestAnimationFrame(() => { mvRaf = 0; mvCheck(); }); }, { passive: true });
+/* 체중 저장 뒤 — 지금 체중 숫자를 전 값에서 세고 · 마지막 점 톡 */
+function bumpWeight(from) {
+  if (!MOVE()) return;
+  for (const el of document.querySelectorAll('.page.on [data-w]')) {
+    const to = +el.dataset.n, fin = el.textContent;
+    play(60, 700, k => { el.textContent = k >= 1 ? fin : f1(from + (to - from) * k); });
+  }
+  for (const c of document.querySelectorAll('.page.on .wlast')) { const r = +c.getAttribute('r'); play(60, 460, (k, p) => c.setAttribute('r', (r * (1 + .6 * Math.sin(Math.PI * p))).toFixed(2)), p => p); }
+}
+/* 시안 찍기 — CSS 움직임 · SVG 움직임을 그 순간에 멈춤 */
+function freezeNow() {
+  if (FREEZE === null) return;
+  for (const a of document.getAnimations ? document.getAnimations() : []) { try { a.pause(); a.currentTime = FREEZE; } catch (e) { } }
+  document.querySelectorAll('svg').forEach(v => { try { v.pauseAnimations(); v.setCurrentTime(FREEZE / 1000); } catch (e) { } });
+}
 
 /* ---------- 화면 ---------- */
 let tab = 'home', wRange = '3m';
@@ -850,12 +1009,17 @@ $('#tabs').innerHTML = `<button class="tab" data-act="tab" data-tab="home">${IC.
 <button class="tab" data-act="tab" data-tab="weight">${IC.scale}<span>체중</span></button>
 <button class="tab" data-act="tab" data-tab="set">${IC.set}<span>설정</span></button>`;
 
+let ENTER = false;
 function go(t) {
   tab = t;
   document.querySelectorAll('.page').forEach(p => p.classList.toggle('on', p.id === 'p-' + t));
   document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.tab === t));
-  render();
   window.scrollTo(0, 0);
+  ENTER = true; render(); ENTER = false;
+  if (!MOVE()) return;
+  /* 머리 글씨도 살짝 */
+  const h1 = $('#title');
+  h1.classList.remove('mvt'); void h1.offsetWidth; h1.classList.add('mvt');
 }
 function greet() {
   const sc = schedule(), s = shotsSorted(), last = s[s.length - 1];
@@ -882,6 +1046,7 @@ function render() {
   tb.dataset.act = 'new-weight';
   tb.innerHTML = IC.plus;
   ({ home: renderHome, shot: renderShotTab, weight: renderWeightTab, set: renderSet })[tab]();
+  if (ENTER) mvArm($('#p-' + tab));
 }
 
 function renderHome() {
@@ -926,7 +1091,7 @@ function weekCardHTML() {
   for (let k = 6; k >= 0; k--) {
     const t = sod(due) - k * D, isDue = k === 0, isToday = sameDay(t, n);
     const cls = (isDue ? 'shot' : '') + (isToday ? ' today' : '') + (!isDue && !isToday && t < sod(n) ? ' past' : '');
-    cells += `<div class="wd ${cls}"><span>${dow(t)}</span><i>${isDue ? IC.shot : new Date(t).getDate()}</i></div>`;
+    cells += `<div class="wd ${cls}" style="--k:${6 - k}"><span>${dow(t)}</span><i>${isDue ? IC.shot : new Date(t).getDate()}</i></div>`;
   }
   const acc = '#f2704f';
   return `<section class="card" data-mark="2"><div class="sh"><span class="em">💉</span><span class="t">이번 주</span><button class="more" data-act="tab" data-tab="shot">기록 보기 ›</button></div>
@@ -939,7 +1104,7 @@ function levelHTML() {
   let trend = v >= prev ? '올라가는 중' : '줄어드는 중';
   if (Math.abs(n - ws.pkT) < 4 * H) trend = '가장 높은 때';
   return `<section class="card" data-mark="3"><div class="sh"><span class="em">💊</span><span class="t">몸 속 약</span><span class="muted">추정</span><button class="more" data-act="go-set">계산 방법 ›</button></div>
-<div class="big"><b>${f1(v)}</b><small>mg</small><span style="margin-left:8px;align-self:center">${softPill(trend, '#8b5cf6')}</span></div>
+<div class="big"><b data-n="${v}" data-from="0">${f1(v)}</b><small>mg</small><span style="margin-left:8px;align-self:center">${softPill(trend, '#8b5cf6')}</span></div>
 <div id="lvChart"></div>
 <div class="pills">${softPill(`최고 ${f1(ws.pk)}mg · ${md(ws.pkT)} (${dow(ws.pkT)})`, '#8b5cf6')}${softPill(`다음 주사 때 ${f1(ws.trough)}mg`, '#4a9de0')}</div></section>`;
 }
@@ -959,7 +1124,7 @@ function weightCardHTML() {
   let when = `${md(ymdMs(cur.d))} (${dow(ymdMs(cur.d))})`;
   if (tw) { const pv = ws[ws.length - 2]; when = '오늘' + (pv ? ` · ${dayDiff(ymdMs(pv.d), now()) === 1 ? '어제' : md(ymdMs(pv.d))}보다 ${Math.abs(tw.kg - pv.kg) < 0.05 ? '그대로' : sign(tw.kg - pv.kg)}` : ''); }
   return `<section class="card" data-mark="4"><div class="sh"><span class="em">⚖️</span><span class="t">체중</span><span class="muted">${when}</span><button class="more" data-act="tab" data-tab="weight">기록 보기 ›</button></div>
-<div class="wrow"><button class="wcur" data-act="${tw ? 'edit-weight' : 'new-weight'}" data-id="${tw ? tw.id : ''}"><span class="big"><b>${f1(cur.kg)}</b><small>kg</small></span><span style="display:block;margin-top:6px">${chip}</span></button><div class="spark" id="spark"></div></div>${goal}${btn}</section>`;
+<div class="wrow"><button class="wcur" data-act="${tw ? 'edit-weight' : 'new-weight'}" data-id="${tw ? tw.id : ''}"><span class="big"><b data-n="${cur.kg}" data-from="${first.kg}" data-w>${f1(cur.kg)}</b><small>kg</small></span><span style="display:block;margin-top:6px">${chip}</span></button><div class="spark" id="spark"></div></div>${goal}${btn}</section>`;
 }
 /* 기념 — 넘은 날부터 3일 동안 홈에 (✕ 하면 그만) */
 function cheerHTML() {
@@ -1013,8 +1178,8 @@ function calHTML() {
   let c = DOW.map(x => `<span class="cdw">${x}</span>`).join('') + '<span></span>'.repeat(d0.getDay());
   for (let dd = 1; dd <= days; dd++) {
     const t = new Date(y, m, dd).getTime(), k = ymd(t), fx = (db.days[k] || []).length;
-    const cls = 'cd' + (sh.has(k) ? ' shot' : k === due ? ' due' : '') + (sameDay(t, n) ? ' today' : t > n ? ' fut' : '');
-    c += `<button class="${cls}" data-act="day" data-id="${k}"><i>${dd}</i><em>${wd.has(k) ? '<b class="dw"></b>' : ''}${fx ? '<b class="df"></b>' : ''}</em></button>`;
+    const cls = 'cd' + (sh.has(k) ? ' shot' : k === due ? ' due' : '') + (sameDay(t, n) ? ' today' : t > n ? ' fut' : ''), pos = d0.getDay() + dd - 1;
+    c += `<button class="${cls}" data-act="day" data-id="${k}" style="--k:${Math.floor(pos / 7) + pos % 7}"><i>${dd}</i><em>${wd.has(k) ? '<b class="dw"></b>' : ''}${fx ? '<b class="df"></b>' : ''}</em></button>`;
   }
   return `<section class="card" data-mark="20"><div class="sh"><span class="em">📅</span><span class="t">${y !== nd.getFullYear() ? y + '년 ' : ''}${m + 1}월</span><span class="cnav"><button data-act="cal" data-v="-1" aria-label="지난달">${IC.left}</button><button data-act="cal" data-v="1" aria-label="다음 달">${IC.right}</button></span></div>
 <div class="cal">${c}</div><div class="legend"><span><i class="lg shot"></i>주사</span><span><i class="lg dw"></i>체중</span><span><i class="lg df"></i>몸 상태</span></div></section>`;
@@ -1048,12 +1213,14 @@ function renderWeightTab() {
   const weeks = (ymdMs(cur.d) - ymdMs(first.d)) / W7, rate = weeks >= 1 ? diff / weeks : null;
   const hcm = db.profile.heightCm, g = db.profile.goalKg, bmi = hcm ? cur.kg / Math.pow(hcm / 100, 2) : null;
   const sl = slope28(), eta = g && cur.kg > g && sl !== null && sl < -0.005 && (cur.kg - g) / -sl < 1000 ? sod(now()) + Math.ceil((cur.kg - g) / -sl) * D : null;
-  const cell = (k, v, u, s, cls = '') => `<div><div class="k">${k}</div><div class="v ${cls}">${v}${u ? `<small>${u}</small>` : ''}</div><div class="s">${s}</div></div>`;
-  const stats = cell('시작', f1(first.kg), 'kg', md(ymdMs(first.d))) + cell('지금', f1(cur.kg), 'kg', md(ymdMs(cur.d)))
-    + cell('변화', sign(diff), 'kg', sign(pct) + '%', diff <= 0 ? 'good' : 'bad')
-    + cell('주 평균', rate === null ? '—' : sign(rate), rate === null ? '' : 'kg', weeks >= 1 ? Math.round(weeks) + '주 동안' : '1주 뒤부터')
-    + cell('BMI', bmi ? f1(bmi) : '—', '', hcm ? `키 ${hcm}` : '설정에서 키')
-    + cell('목표까지', g ? (cur.kg > g ? f1(cur.kg - g) : '0') : '—', g ? 'kg' : '', g ? (eta ? `${md(eta)}쯤 도착` : `목표 ${g}`) : '설정에서 목표');
+  /* 숫자는 들어올 때 시작 값에서 세어 감 (n · from · f 's' = + −) */
+  const cell = (k, v, u, s, cls = '', n = null, from = 0, f = '', w = false) => `<div><div class="k">${k}</div><div class="v ${cls}"><span${n === null ? '' : ` data-n="${n}" data-from="${from}"${f ? ` data-f="${f}"` : ''}${w ? ' data-w' : ''}`}>${v}</span>${u ? `<small>${u}</small>` : ''}</div><div class="s">${s}</div></div>`;
+  const bmi0 = hcm ? first.kg / Math.pow(hcm / 100, 2) : null;
+  const stats = cell('시작', f1(first.kg), 'kg', md(ymdMs(first.d))) + cell('지금', f1(cur.kg), 'kg', md(ymdMs(cur.d)), '', cur.kg, first.kg, '', true)
+    + cell('변화', sign(diff), 'kg', sign(pct) + '%', diff <= 0 ? 'good' : 'bad', diff, 0, 's')
+    + cell('주 평균', rate === null ? '—' : sign(rate), rate === null ? '' : 'kg', weeks >= 1 ? Math.round(weeks) + '주 동안' : '1주 뒤부터', '', rate, 0, 's')
+    + cell('BMI', bmi ? f1(bmi) : '—', '', hcm ? `키 ${hcm}` : '설정에서 키', '', bmi, bmi0)
+    + cell('목표까지', g ? (cur.kg > g ? f1(cur.kg - g) : '0') : '—', g ? 'kg' : '', g ? (eta ? `${md(eta)}쯤 도착` : `목표 ${g}`) : '설정에서 목표', '', g && cur.kg > g ? cur.kg - g : null, g ? first.kg - g : 0);
   let rows = '', mon = '';
   const rev = [...ws].reverse(), yNow = new Date(now()).getFullYear();
   rev.forEach((x, i) => {
@@ -1094,7 +1261,7 @@ ${row('down', '파일에서 가져오기', '<span class="chev">›</span>', 'imp
 <div class="g-row"><span class="gi">${IC.clock}</span><span class="gl">맞은 뒤 가장 높은 때</span><em>약 ${Math.round(PK.peakH)}시간 뒤</em></div></div>
 <div class="g-foot">릴리 임상 19건을 모아 만든 약동학 모델 (Schneck · Urva, 2024) 로 계산한 추정치예요. 실제 혈중 농도는 사람마다 달라요.</div>
 <div class="group">${DEMO ? row('eye', '보기 자료 끝내기', '<span class="chev">›</span>', 'demo-off') : ''}${row('trash', '모든 기록 지우기', '', 'reset', 'danger')}</div>
-<div class="ver">마운자로 기록 1.3.0 · 기록은 이 폰에만 저장돼요</div>`;
+<div class="ver">마운자로 기록 1.4.0 · 기록은 이 폰에만 저장돼요</div>`;
   const bind = (id, key, lo, hi) => $(id).addEventListener('change', e => {
     const v = parseFloat(String(e.target.value).replace(',', '.'));
     if (e.target.value === '') db.profile[key] = null;
@@ -1189,6 +1356,8 @@ function padKey(k) {
   else if (+(s + k) > 250) s += '.' + k;   /* 7 7 1 → 77.1 (점 없이 쳐도) */
   else s += k;
   wTyped = s; wInfo();
+  const b = $('#wVal');
+  if (MOVE() && b.animate) b.animate([{ transform: 'scale(1.08)' }, { transform: 'none' }], { duration: 170, easing: 'ease-out' });
 }
 function readKg() {
   if (wTyped) { const v = parseFloat(wTyped); return isNaN(v) ? null : v; }
@@ -1220,9 +1389,11 @@ function saveWeight() {
 function putWeight(d, kg, editId) {
   const snap = JSON.stringify(db), ms0 = msIds(), same = db.weights.find(x => x.id !== editId && x.d === d);
   const prev = weightsSorted().filter(x => x.id !== editId && x.d < d).slice(-1)[0];
-  const rec = { id: editId || (same && same.id) || uid(), d, kg: Math.round(kg * 10) / 10 };
+  const rec = { id: editId || (same && same.id) || uid(), d, kg: Math.round(kg * 10) / 10 }, cur0 = weightsSorted().slice(-1)[0];
   db.weights = db.weights.filter(x => x.id !== editId && x.id !== rec.id).concat(rec);
   save(); render();
+  const cur1 = weightsSorted().slice(-1)[0];
+  if (cur0 && cur1 && cur1.id === rec.id && Math.abs(cur0.kg - cur1.kg) >= 0.05) bumpWeight(cur0.kg);
   const nm = newMs(ms0);
   toast(nm ? `${nm.em} ${nm.title}` : `${f1(rec.kg)}kg 적었어요${prev ? ' · ' + (Math.abs(rec.kg - prev.kg) < 0.05 ? '그대로' : sign(rec.kg - prev.kg)) : ''}`, snap);
 }
@@ -1240,7 +1411,11 @@ function toggleFx(id, k = ymd(now())) {
   save();
   if (openEl && openEl.id === 'shDay') { drawDay(); render(); return; }
   const f = FX.find(x => x[0] === id), b = document.querySelector(`#p-home .chip[data-id="${id}"]`);
-  if (f && b) b.outerHTML = chipHTML(f[0], f[1], f[2], set.has(id));
+  if (f && b) {
+    b.outerHTML = chipHTML(f[0], f[1], f[2], set.has(id));
+    const nb = document.querySelector(`#p-home .chip[data-id="${id}"]`);
+    if (nb && MOVE()) nb.classList.add('tap');
+  }
 }
 /* 공유 창 (아이폰) 또는 내려받기 — 끝까지 보냈으면 true (공유 창을 그냥 닫으면 false) */
 async function shareOrDownload(name, text, type) {
@@ -1331,7 +1506,7 @@ document.addEventListener('click', e => {
     case 'save-weight': saveWeight(); break;
     case 'del-weight': delWeight(); break;
     case 'fx': toggleFx(id); break;
-    case 'range': wRange = v; renderWeightTab(); break;
+    case 'range': { wRange = v; renderWeightTab(); const sv = $('#wChart svg'); if (sv && MOVE()) sweep(sv, 0); break; }
     case 'go-set': go('set'); break;
     case 'export': exportData(); break;
     case 'import': if (DEMO) toast('보기 자료에서는 안 돼요'); else $('#fileIn').click(); break;
@@ -1342,7 +1517,7 @@ document.addEventListener('click', e => {
     case 'undo': undo(); break;
     case 'hint-off': try { localStorage.setItem('mj.hint.off', '1'); } catch (err) { } renderHome(); break;
     case 'key': padKey(v); break;
-    case 'cal': { const c = new Date(calM); calM = new Date(c.getFullYear(), c.getMonth() + +v, 1).getTime(); renderShotTab(); break; }
+    case 'cal': { const c = new Date(calM); calM = new Date(c.getFullYear(), c.getMonth() + +v, 1).getTime(); renderShotTab(); const cl = $('#p-shot .cal'); if (cl && MOVE()) cl.classList.add('wave'); break; }
     case 'day': openDay(id); break;
     case 'day-shot': openShot(null, dayK); break;
     case 'day-weight': openWeight(null, dayK); break;
@@ -1352,6 +1527,7 @@ document.addEventListener('click', e => {
     case 'pen': { const c = pensLeft() ?? 0; db.pens = { n: Math.max(0, Math.min(99, c + +v)), at: now() }; save(); renderSet(); break; }
   }
 });
+document.addEventListener('touchstart', () => { }, { passive: true });   /* 아이폰에서 누를 때 눌림 (:active) 이 보이게 */
 /* 날짜 칸: 폰은 눌러서 바로 고르기 · PC 는 고르기 창 열기 */
 for (const id of ['#fShotT', '#fWD']) $(id).addEventListener('click', e => { try { e.target.showPicker && e.target.showPicker(); } catch (err) { } });
 $('#fShotT').addEventListener('input', drawShotForm);
@@ -1366,9 +1542,15 @@ document.addEventListener('keydown', e => {
     else if (e.key === 'Enter') { saveWeight(); e.preventDefault(); }
   }
 });
-let rsT = null;
-window.addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(render, 150); });
-document.addEventListener('visibilitychange', () => { if (!document.hidden && !openEl) render(); });
+let rsT = null, rsW = innerWidth;
+window.addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(() => { if (innerWidth !== rsW) { rsW = innerWidth; render(); } }, 150); });
+/* 돌아오면 다시 그림 — 10분 넘게 비웠으면 처음 열 때처럼 움직이며 (보이는 카드만 · 내린 자리는 그대로) */
+let hidAt = 0;
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) { hidAt = Date.now(); return; }
+  if (openEl) return;
+  ENTER = hidAt && Date.now() - hidAt > 10 * 60e3; render(); ENTER = false;
+});
 DARK_MQ.addEventListener && DARK_MQ.addEventListener('change', () => { if (!openEl) render(); });
 
 /* 단축어 · 바로가기: #shot = 주사 기록 칸 · #weight = 체중 칸 */
@@ -1379,8 +1561,9 @@ go(['shot', 'weight', 'set'].includes(SCREEN) ? SCREEN : SCREEN === 'sheet-day' 
 if (SCREEN === 'sheet-shot') openShot();
 if (SCREEN === 'sheet-weight') { openWeight(); if (qs.get('typed')) { wTyped = qs.get('typed'); wInfo(); } }
 if (SCREEN === 'sheet-day') openDay(qs.get('day') || ymd(now()));
-if (qs.get('scroll')) window.scrollTo(0, +qs.get('scroll'));
+if (qs.get('scroll')) { window.scrollTo(0, +qs.get('scroll')); mvCheck(); }
 route();
+freezeNow();
 window.__mj = { PK, levelAt: t => levelAt(t, shotsSorted()), schedule, recommend, now };
 /* 인터넷 없이도 열리게 — https 주소에서만 (PC 개발 화면에서는 안 씀) */
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(() => { });
