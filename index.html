@@ -14,9 +14,21 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icon2-180.png">
 <link rel="icon" href="icon2-192.png">
+<!-- 열 때 흰 화면 대신 앱 바탕 + 주사펜 (12/07 시안 12) · 홈 화면에 추가할 때 받음 -->
+<link rel="apple-touch-startup-image" href="splash/1320x2868.png" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/1206x2622.png" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/1260x2736.png" media="(device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/1290x2796.png" media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/1179x2556.png" media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/1284x2778.png" media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/1170x2532.png" media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/1125x2436.png" media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/1242x2688.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/828x1792.png" media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
+<link rel="apple-touch-startup-image" href="splash/750x1334.png" media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <style>
-/* 올리고 허브 폰 앱 틀 (Oligo-Hub mobile/lib/theme.dart) — 하늘 · 둥근 흰 카드 + 물방울 · 코랄 (12/07 시안 5 나) */
+/* 올리고 허브 폰 앱 틀 (Oligo-Hub mobile/lib/theme.dart) — 하늘 · 둥근 흰 카드 + 해 · 달 · 코랄 (12/07 시안 5 나 · 11 나 · 12 가) */
 :root{
   --bg:#eef5fd;--card:#fff;--ink:#21384f;--sub:#7a92ac;--line:#dde8f5;
   --acc:#f2704f;--accS:#fdebe5;--ok:#22a06b;--okS:#e3f6ec;--bad:#e5484d;--badS:#fdecec;--warn:#e59a12;--warnS:#fff4dc;
@@ -43,9 +55,12 @@ input{font:inherit;color:inherit}
 svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
 
 /* 하늘 (시간마다) — 홈 위쪽 */
-.sky{position:absolute;left:0;right:0;top:0;height:600px;z-index:0;pointer-events:none;
+.sky{position:absolute;left:0;right:0;top:var(--sat);height:600px;z-index:0;pointer-events:none;
   background:linear-gradient(180deg,var(--sky1) 0%,var(--sky2) 30%,var(--bg) 55%)}
 .sky.off{display:none}
+.sky i{position:absolute;border-radius:50%;background:#fff;opacity:.85}
+/* 맨 위 단색 띠 — iOS 26 이 시계 줄을 뿌옇게 덮지 않고 이 색으로 칠하게 (12/07 시안 12 가) · 색은 setTop() */
+.topstrip{position:fixed;left:0;right:0;top:0;height:max(12px,var(--sat));z-index:30;background:var(--bg)}
 
 /* 머리 */
 .top{position:relative;z-index:2;padding:calc(var(--sat) + 12px) 20px 6px}
@@ -251,7 +266,7 @@ main{position:relative;z-index:1;padding:8px 18px calc(var(--sab) + 112px)}
 .del{display:block;margin:16px auto 2px;color:var(--bad);font-weight:700;font-size:15px}
 .mt{margin-top:14px}
 .hello-card{text-align:center;padding:22px 18px 18px}
-.hello-card .pet{margin:0 auto 6px;width:110px;height:110px}
+.hello-card .pet{margin:0 auto 6px;width:110px;height:110px;padding:9px;border-radius:50%;background:linear-gradient(180deg,var(--sky1),var(--sky2))}
 .hello-card h2{margin:4px 0 4px;font-size:21px;font-weight:800}
 .linkbtn{display:block;margin:14px auto 2px;color:var(--sub);font-size:13.5px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 
@@ -346,6 +361,7 @@ button{touch-action:manipulation}
 </style>
 </head>
 <body>
+<div class="topstrip" id="topStrip"></div>
 <div class="sky" id="sky"></div>
 <header class="top" id="top" data-mark="15">
   <div class="row" id="dateRow"><span class="date" id="date"></span><span id="badge"></span></div>
@@ -473,27 +489,49 @@ const IC = {
   doc: I('<path d="M7 3.5h7l4.5 4.5v11A1.5 1.5 0 0 1 17 20.5H7A1.5 1.5 0 0 1 5.5 19V5A1.5 1.5 0 0 1 7 3.5z"/><path d="M14 3.5V8h4.5M9 12.5h6M9 16h4"/>'),
   pen: I('<rect x="9" y="2.5" width="6" height="15" rx="2"/><path d="M12 17.5V21M10.5 6.5h3"/>'),
 };
-const DROP = `<svg viewBox="0 0 92 92" aria-hidden="true"><ellipse cx="46" cy="84" rx="22" ry="4" fill="rgba(0,0,0,.08)"/>
-<path d="M46 10c11 14 26 24 26 40a26 26 0 0 1-52 0c0-16 15-26 26-40z" fill="#fff"/>
-<circle cx="37" cy="52" r="3.2" fill="#21384f"/><circle cx="55" cy="52" r="3.2" fill="#21384f"/>
-<path d="M40 60c3 3 9 3 12 0" stroke="#21384f" stroke-width="2.6" fill="none" stroke-linecap="round"/>
-<circle cx="30" cy="59" r="4" fill="#ff9e8a" opacity=".6"/><circle cx="62" cy="59" r="4" fill="#ff9e8a" opacity=".6"/>
-<path d="M58 26c3 3 5 6 6 10" stroke="#ffd9cd" stroke-width="3.5" fill="none" stroke-linecap="round"/></svg>`;
-const PET = DROP;
+/* 홈 위 그림 — 하늘 따라 아침 · 낮엔 해, 저녁엔 노을 해, 밤엔 달 · 별 (12/07 시안 11 나 · 물방울 대신) */
+const SUN = (c, r, id) => `<svg viewBox="0 0 92 92" aria-hidden="true">
+<defs><radialGradient id="${id}"><stop offset="0" stop-color="#fff6cf" stop-opacity=".75"/><stop offset="1" stop-color="#fff6cf" stop-opacity="0"/></radialGradient></defs>
+<circle cx="46" cy="44" r="44" fill="url(#${id})"/>
+<g stroke="${r}" stroke-width="4.2" stroke-linecap="round"><path d="M75 44h6"/><path d="M66.5 64.5l4.2 4.2"/><path d="M46 73v6"/><path d="M25.5 64.5l-4.2 4.2"/>
+<path d="M17 44h-6"/><path d="M25.5 23.5l-4.2-4.2"/><path d="M46 15V9"/><path d="M66.5 23.5l4.2-4.2"/></g>
+<circle cx="46" cy="44" r="22" fill="${c}"/><circle cx="39" cy="37" r="7" fill="#fff" opacity=".28"/></svg>`;
+const MOON = `<svg viewBox="0 0 92 92" aria-hidden="true">
+<defs><mask id="mnM"><rect width="92" height="92" fill="#fff"/><circle cx="59" cy="31" r="22" fill="#000"/></mask>
+<radialGradient id="mnG"><stop offset="0" stop-color="#fff3c4" stop-opacity=".34"/><stop offset="1" stop-color="#fff3c4" stop-opacity="0"/></radialGradient></defs>
+<circle cx="44" cy="45" r="44" fill="url(#mnG)"/>
+<circle cx="44" cy="45" r="27" fill="#ffe7a1" mask="url(#mnM)"/>
+<path d="M74 17l1.7 4.6 4.6 1.7-4.6 1.7L74 29.6l-1.7-4.6-4.6-1.7 4.6-1.7z" fill="#fff"/>
+<path d="M19 17l1.1 3 3 1.1-3 1.1-1.1 3-1.1-3-3-1.1 3-1.1z" fill="#fff" opacity=".85"/>
+<path d="M78 57l1 2.7 2.7 1-2.7 1-1 2.7-1-2.7-2.7-1 2.7-1z" fill="#fff" opacity=".7"/></svg>`;
+const PETS = { morning: SUN('#ffcf5a', '#ffe08f', 'snM'), day: SUN('#ffc84a', '#ffd877', 'snD'), evening: SUN('#ff9a62', '#ffc29c', 'snE'), night: MOON };
+const petSVG = () => PETS[skyKey()];
 for (const id of ['#xShot', '#xWeight', '#xDay']) $(id).innerHTML = IC.x;
 $('#icClock').innerHTML = IC.clock; $('#icDown').innerHTML = IC.chev; $('#icPencil').innerHTML = IC.pencil;
 
 /* 하늘 — 허브처럼 시각마다 (아침 6~10 · 낮 10~16 · 저녁 16~19 · 밤) */
-const SKY = { morning: ['#9fd3f7', '#dcefff'], day: ['#5aa9f0', '#bfe0fb'], evening: ['#f29a7b', '#f9d3c0'], night: ['#1e2a4a', '#41537f'] };
+const SKY = { morning: ['#9fd3f7', '#dcefff'], day: ['#5aa9f0', '#bfe0fb'], evening: ['#f29a7b', '#f9d3c0'], night: ['#8a9ae0', '#c9d1f4'] };   /* 밤은 밝은 남보라 + 별 — 시계 줄 검은 글씨가 보이게 (12/07 시안 12 가) */
 /* 폰이 다크 모드면 하늘도 어둡게 (흰 글씨가 잘 보이게) */
 const SKY_DARK = { morning: ['#23426e', '#1d3355'], day: ['#1f4f86', '#1a3a63'], evening: ['#5c3035', '#40262c'], night: ['#141d36', '#1b2747'] };
 const DARK_MQ = matchMedia('(prefers-color-scheme: dark)');
-function paintSky() {
+const STARS = [[11.8, 73, 2.2], [30.3, 45, 1.6], [76.9, 39, 2.4], [90.3, 93, 1.7], [64.1, 85, 1.4], [44.9, 23, 1.5], [84.6, 149, 1.3], [6.2, 149, 1.5]]
+  .map(([x, y, z]) => `<i style="left:${x}%;top:${y}px;width:${z * 2}px;height:${z * 2}px"></i>`).join('');
+function skyKey() {
   const h = new Date(now()).getHours();
-  const k = h >= 6 && h < 10 ? 'morning' : h >= 10 && h < 16 ? 'day' : h >= 16 && h < 19 ? 'evening' : 'night';
+  return h >= 6 && h < 10 ? 'morning' : h >= 10 && h < 16 ? 'day' : h >= 16 && h < 19 ? 'evening' : 'night';
+}
+/* 맨 위 띠 + theme-color 를 같은 단색으로 — 아이폰이 시계 줄을 이 색으로 칠함 (iOS 26 뿌연 띠 없애기 · 12/07 시안 12 가) */
+function setTop(c) {
+  $('#topStrip').style.background = c;
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute('content', c));
+}
+function paintSky() {
+  const k = skyKey();
   const r = document.documentElement.style, c = (DARK_MQ.matches ? SKY_DARK : SKY)[k];
   r.setProperty('--sky1', c[0]); r.setProperty('--sky2', c[1]);
-  const dark = DARK_MQ.matches || k === 'night' || k === 'evening';
+  $('#sky').innerHTML = k === 'night' ? STARS : '';
+  setTop(c[0]);
+  const dark = DARK_MQ.matches || k === 'evening';
   r.setProperty('--skyInk', dark ? '#fff' : 'var(--ink)');
   $('#top').classList.toggle('on-dark', dark);
 }
@@ -832,7 +870,7 @@ function render() {
   const n = now(), title = $('#title'), sky = $('#sky');
   const isHome = tab === 'home';
   sky.classList.toggle('off', !isHome);
-  if (isHome) paintSky(); else { document.documentElement.style.setProperty('--skyInk', 'var(--ink)'); $('#top').classList.remove('on-dark'); }
+  if (isHome) paintSky(); else { document.documentElement.style.setProperty('--skyInk', 'var(--ink)'); $('#top').classList.remove('on-dark'); setTop(DARK_MQ.matches ? '#0f1a2b' : '#eef5fd'); }
   $('#dateRow').hidden = !isHome;
   $('#date').textContent = isHome ? `${md(n)} (${dow(n)})` : '';
   $('#badge').innerHTML = isHome && DEMO ? '<span class="badge">보기 자료</span>' : '';
@@ -849,7 +887,7 @@ function render() {
 function renderHome() {
   const el = $('#p-home');
   if (!db.shots.length && !db.weights.length) {
-    el.innerHTML = hintHTML() + `<section class="card hello-card"><div class="pet">${PET}</div><h2>반가워요</h2><div class="muted">맞은 날 · 부위 · 체중을 여기에 적어요</div>
+    el.innerHTML = hintHTML() + `<section class="card hello-card"><div class="pet">${petSVG()}</div><h2>반가워요</h2><div class="muted">맞은 날 · 부위 · 체중을 여기에 적어요</div>
 <div style="height:16px"></div><button class="cta" data-act="new-shot">${IC.shot}첫 주사 기록</button><button class="cta ghost" data-act="new-weight">${IC.scale}체중 기록</button>
 ${DEMO ? '' : '<button class="linkbtn" data-act="demo-on">보기 자료로 둘러보기</button>'}</section>`;
     return;
@@ -877,7 +915,7 @@ function heroHTML() {
   if (sc.state === 'skip') alert = `<section class="alert w"><span class="em">⏭️</span><div><b>이번 회차는 건너뛰어요</b><span>예정일에서 4일 넘게 지났어요 · 다음은 ${md(sc.next)} (${dow(sc.next)})</span></div></section>`;
   const pl = pensLeft();
   if (pl !== null && pl <= 1) alert += `<section class="alert w" data-mark="22"><span class="em">🖊️</span><div><b>남은 펜 ${pl}개</b><span>${pl ? '이번 주사 뒤에는 새 펜이 있어야 해요' : '새 펜을 받아 두세요'}</span></div></section>`;
-  return `<div class="herorow" data-mark="1"><div class="pet">${PET}</div>
+  return `<div class="herorow" data-mark="1"><div class="pet">${petSVG()}</div>
 <div class="status"><div class="big">${big}</div><div class="bar"><i style="width:${(frac * 100).toFixed(0)}%"></i></div><div class="nx">${nx}</div></div></div>${alert}`;
 }
 function weekCardHTML() {
@@ -1056,7 +1094,7 @@ ${row('down', '파일에서 가져오기', '<span class="chev">›</span>', 'imp
 <div class="g-row"><span class="gi">${IC.clock}</span><span class="gl">맞은 뒤 가장 높은 때</span><em>약 ${Math.round(PK.peakH)}시간 뒤</em></div></div>
 <div class="g-foot">릴리 임상 19건을 모아 만든 약동학 모델 (Schneck · Urva, 2024) 로 계산한 추정치예요. 실제 혈중 농도는 사람마다 달라요.</div>
 <div class="group">${DEMO ? row('eye', '보기 자료 끝내기', '<span class="chev">›</span>', 'demo-off') : ''}${row('trash', '모든 기록 지우기', '', 'reset', 'danger')}</div>
-<div class="ver">마운자로 기록 1.2.0 · 기록은 이 폰에만 저장돼요</div>`;
+<div class="ver">마운자로 기록 1.3.0 · 기록은 이 폰에만 저장돼요</div>`;
   const bind = (id, key, lo, hi) => $(id).addEventListener('change', e => {
     const v = parseFloat(String(e.target.value).replace(',', '.'));
     if (e.target.value === '') db.profile[key] = null;
