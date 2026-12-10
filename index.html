@@ -12,8 +12,8 @@
 <meta name="format-detection" content="telephone=no">
 <title>마운자로 기록</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="apple-touch-icon" href="icon2-180.png">
-<link rel="icon" href="icon2-192.png">
+<link rel="apple-touch-icon" href="icon3-180.png">
+<link rel="icon" href="icon3-192.png">
 <!-- 열 때 흰 화면 대신 앱 바탕 + 주사펜 (12/07 시안 12) · 홈 화면에 추가할 때 받음 -->
 <link rel="apple-touch-startup-image" href="splash/1320x2868.png" media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
 <link rel="apple-touch-startup-image" href="splash/1206x2622.png" media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)">
@@ -390,6 +390,25 @@ button{touch-action:manipulation}
 .fab:active i{transform:scale(.9)}
 .open .sheet{transition:transform .36s cubic-bezier(.25,1.08,.4,1)}
 .toast{transition:opacity .2s,transform .38s cubic-bezier(.22,1.3,.36,1)}
+/* 🔔 알림 (12/10 시안 15 가) — 설정 칸 켜고 끄기 · 처음 판 */
+.g-row.bl{padding-top:9px;padding-bottom:9px}
+.g-row .gl small{display:block;font-size:12px;color:var(--sub);font-weight:600;margin-top:2px;line-height:1.35}
+.g-row .gl small.on{color:#16a34a}
+.g-row .gl small.bad{color:var(--bad)}
+.g-row.dim .gi,.g-row.dim .gl{opacity:.5}
+.tg{position:relative;width:48px;height:29px;border-radius:99px;background:var(--line);flex:none;transition:background .2s}
+.tg::after{content:'';position:absolute;top:3px;left:3px;width:23px;height:23px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.22);transition:left .22s cubic-bezier(.3,1.3,.5,1)}
+.tg.on{background:var(--acc)}
+.tg.on::after{left:22px}
+.tg:disabled{opacity:.45}
+.bask h3{margin:2px 0 6px;font-size:21px;font-weight:800;text-align:center;letter-spacing:-.01em}
+.bask p{margin:0 0 16px;font-size:14.5px;color:var(--sub);text-align:center;font-weight:600;line-height:1.5}
+.bask .kinds{display:flex;flex-direction:column;gap:8px;margin-bottom:18px}
+.bask .kinds span{display:flex;align-items:center;gap:10px;background:var(--bg);border-radius:14px;padding:10px 12px;font-size:14.5px;font-weight:700}
+.bask .kinds .gi{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:var(--accS);color:var(--acc);flex:none}
+.bask .kinds .gi svg.i{width:17px;height:17px}
+.bask .kinds small{margin-left:auto;color:var(--sub);font-weight:700;font-size:12.5px}
+.bask .later{display:block;width:100%;height:44px;color:var(--sub);font-size:14px;font-weight:700;margin-top:4px}
 @media (prefers-reduced-motion: reduce){*,*::before,*::after{animation:none!important;transition:none!important}.mv{opacity:1!important}}
 
 </style>
@@ -448,6 +467,14 @@ button{touch-action:manipulation}
     <div class="grab"></div>
     <div class="sh-top"><div class="sh-title" id="dayTitle"></div><button class="x" data-act="close" aria-label="닫기" id="xDay"></button></div>
     <div id="dayBody" data-mark="26"></div>
+  </div>
+</div>
+
+<div class="sheet-wrap" id="shBell">
+  <div class="backdrop" data-act="bell-later"></div>
+  <div class="sheet" role="dialog" aria-label="알림 켜기">
+    <div class="grab"></div>
+    <div class="bask" id="bellAsk"></div>
   </div>
 </div>
 
@@ -591,6 +618,7 @@ function save() {
   if (DEMO) { if (!demoTold) { demoTold = true; setTimeout(() => toast('보기 자료라 저장은 안 돼요'), 2600); } return; }
   try { localStorage.setItem(KEY, JSON.stringify(db)); } catch (e) { toast('저장 못 했어요 — 폰 저장 공간을 봐 주세요'); }
   if (!save.asked) { save.asked = true; try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) { } }
+  pushSoon();
 }
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
@@ -1250,7 +1278,7 @@ function renderSet() {
 <label class="g-row"><span class="gi">${IC.user}</span><span class="gl">부르는 이름</span><input id="setN" placeholder="비워 둬도 돼요" maxlength="12" value="${esc(p.name || '')}"></label>
 <label class="g-row"><span class="gi">${IC.ruler}</span><span class="gl">키</span><input id="setH" inputmode="decimal" placeholder="170" value="${p.heightCm ?? ''}"><em>cm</em></label>
 <label class="g-row"><span class="gi">${IC.flag}</span><span class="gl">목표 체중</span><input id="setG" inputmode="decimal" placeholder="70" value="${p.goalKg ?? ''}"><em>kg</em></label></div>
-<div class="g-title">알림</div><div class="group">${row('bell', '캘린더에 매주 주사 알림 넣기', '<span class="chev">›</span>', 'ics')}</div>
+<div class="g-title">알림</div>${bellGroup(row)}
 <div class="g-title">펜</div><div class="group" data-mark="21"><div class="g-row"><span class="gi">${IC.pen}</span><span class="gl">집에 남은 펜</span><span class="pens"><button data-act="pen" data-v="-1" aria-label="하나 빼기">−</button><b>${pensLeft() ?? '—'}</b><button data-act="pen" data-v="1" aria-label="하나 더하기">+</button></span></div></div>
 <div class="g-foot">맞을 때마다 하나씩 줄어요</div>
 <div class="g-title">기록 보관</div><div class="group" data-mark="13">
@@ -1261,7 +1289,7 @@ ${row('down', '파일에서 가져오기', '<span class="chev">›</span>', 'imp
 <div class="g-row"><span class="gi">${IC.clock}</span><span class="gl">맞은 뒤 가장 높은 때</span><em>약 ${Math.round(PK.peakH)}시간 뒤</em></div></div>
 <div class="g-foot">릴리 임상 19건을 모아 만든 약동학 모델 (Schneck · Urva, 2024) 로 계산한 추정치예요. 실제 혈중 농도는 사람마다 달라요.</div>
 <div class="group">${DEMO ? row('eye', '보기 자료 끝내기', '<span class="chev">›</span>', 'demo-off') : ''}${row('trash', '모든 기록 지우기', '', 'reset', 'danger')}</div>
-<div class="ver">마운자로 기록 1.4.0 · 기록은 이 폰에만 저장돼요</div>`;
+<div class="ver">마운자로 기록 1.5.0 · 기록은 이 폰에만 저장돼요</div>`;
   const bind = (id, key, lo, hi) => $(id).addEventListener('change', e => {
     const v = parseFloat(String(e.target.value).replace(',', '.'));
     if (e.target.value === '') db.profile[key] = null;
@@ -1474,6 +1502,223 @@ function resetAll() {
   db = blank(); save(); render(); toast('모두 지웠어요', snap);
 }
 
+/* ---------- 🔔 알림 (12/10 시안 15 가 · 1.5.0) ----------
+   이 폰이 앞으로 2주 알림 목록 (언제 · 종류) 을 만들어 알림 일꾼 (내 Cloudflare · MounjaroLog\worker\worker.js) 에 보낸다.
+   몸무게 · 용량 · 부위 · 메모는 보내지 않는다 — 알림 글은 이 폰 캐시 'mj-note' 에 두고 sw.js 가 알림이 오면 꺼내 보여 준다.
+   적으면 (저장할 때마다) 그날 남은 알림을 뺀 목록을 다시 보낸다.
+   ⚖️ 몸무게 = 안 적은 날 9:00 · 12:30 · 20:00
+   💉 주사 = 맞을 날 9:00 · 보통 맞는 때 (지난 주사 시각) 1시간 뒤 (아침에 맞는 분이면 12:30 · 늦어도 22:00) · 다음 날 9:00 '어제 기록 없음'
+   🖊️ 펜 = 집에 남은 펜이 0 이면 다 쓴 다음 날 9:00 · 다음 주사 이틀 전 9:00 (펜을 안 세면 없음)
+   같은 때 둘이면 한 알림으로 (주사 > 펜 > 몸무게 · 나머지는 본문 끝에 한마디) · 밤 10시 넘어 ~ 아침 9시 전엔 없음 */
+const PUSH_URL = (DEMO && qs.get('pushurl')) || 'https://weekly-log-push.c320-e80819.workers.dev';
+const PUSHDEMO = DEMO && qs.has('pushdemo');      /* 시안 찍기 — 켜진 꼴로 */
+const PKEY = 'mj.push';
+const NOTE = 'mj-note';
+function pushSt() {
+  let j = {};
+  try { j = JSON.parse(localStorage.getItem(PKEY) || '{}') || {}; } catch (e) { j = {}; }
+  return { on: 0, ...j, kinds: { w: 1, s: 1, p: 1, ...(j.kinds || {}) } };
+}
+function pushPut(st) { try { localStorage.setItem(PKEY, JSON.stringify(st)); } catch (e) { } }
+const canPush = () => PUSHDEMO || ('serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window && (location.protocol === 'https:' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname)));
+function pushWhy() {
+  if (IOS && !STANDALONE) return '아이폰은 홈 화면에 추가한 앱에서만 알림이 돼요 (iOS 16.4 이상)';
+  if (!('Notification' in window) || !('PushManager' in window)) return '이 브라우저에서는 알림을 못 써요';
+  return '이 주소에서는 알림을 못 써요';
+}
+const pushIsOn = () => PUSHDEMO || (!!pushSt().on && canPush() && Notification.permission === 'granted');
+const rid = () => { const a = crypto.getRandomValues(new Uint8Array(24)); return btoa(String.fromCharCode(...a)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
+const unb64u = s => Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((s.length + 3) % 4)), c => c.charCodeAt(0));
+const hashStr = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 + s.charCodeAt(i)) >>> 0; return h.toString(36) + '.' + s.length; };
+/* '배 왼쪽 아래예요' · '왼팔 뒤쪽이에요' */
+const iey = w => { const c = w.charCodeAt(w.length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? '이에요' : '예요'; };
+const NT = {
+  w1: ['⚖️ 오늘 몸무게를 아직 안 적었어요', '눌러서 숫자판으로 바로 적어 주세요'],
+  w2: ['⚖️ 점심이 지났는데 몸무게가 비어 있어요', '지금 재도 괜찮아요 · 눌러서 적어 주세요'],
+  w3: ['⚖️ 오늘 몸무게 마지막 알림이에요', '자기 전에 재서 적어 두세요 · 오늘은 더 안 알려 드려요'],
+  s2: ['💉 아직 오늘 주사 기록이 없어요', '맞았다면 눌러서 적어 주세요 · 아직이면 잊지 마세요'],
+  s3: ['💉 어제 주사 기록이 없어요', '어제 맞았다면 눌러서 적어 주세요 (날짜는 어제로 열려요)'],
+  p2: ['🖊️ 모레가 주사 날인데 집에 펜이 없어요', '처방 받았다면 눌러서 남은 펜 수를 늘려 주세요'],
+  test: ['🔔 알림이 잘 와요', '이제 안 적은 날만 잠금 화면으로 알려 드려요'],
+};
+const ALSO = { w: '몸무게도 아직이에요', p: '집에 펜도 없어요', s: '오늘 주사 날이에요' };
+/* 앞으로 2주 알림 — [{t, k, title, body, go, day}] (t 순서) */
+function planNotes(n = now()) {
+  const K = pushSt().kinds, out = [], t0 = new Date(n);
+  const dayAt = (i, h, m = 0) => new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + i, h, m).getTime();
+  const add = (t, k, title, body, go, day) => { if (t > n) out.push({ t, k, title, body, go, day: day || '' }); };
+  if (K.w !== 0) {
+    const has = new Set(db.weights.map(w => w.d));
+    for (let i = 0; i < 14; i++) {
+      const d = ymd(dayAt(i, 12));
+      if (has.has(d)) continue;
+      add(dayAt(i, 9), 'w1', ...NT.w1, 'weight'); add(dayAt(i, 12, 30), 'w2', ...NT.w2, 'weight'); add(dayAt(i, 20), 'w3', ...NT.w3, 'weight');
+    }
+  }
+  const s = shotsSorted(), last = s[s.length - 1];
+  if (last) {
+    const due = last.t + W7, dd = new Date(due), di = dayDiff(n, due);
+    const at = (i, h, m = 0) => new Date(dd.getFullYear(), dd.getMonth(), dd.getDate() + i, h, m).getTime();
+    if (K.s !== 0) {
+      const site = zName(recommend()), t1 = at(0, 9);
+      let t2 = due + H;
+      if (t2 <= t1 + 30 * 60e3) t2 = at(0, 12, 30);              /* 아침에 맞는 분 → 점심 */
+      t2 = Math.min(Math.max(t2, t1 + H), at(0, 22));
+      add(t1, 's1', '💉 오늘은 주사 맞는 날이에요', `보통 ${say(due)}쯤 · ${last.dose}mg · 추천 자리는 ${site}${iey(site)}\n맞고 나서 눌러서 적어 주세요`, 'shot');
+      add(t2, 's2', ...NT.s2, 'shot');
+      add(at(1, 9), 's3', ...NT.s3, 'shot-day', ymd(due));
+    }
+    if (K.p !== 0 && db.pens && pensLeft() === 0) {
+      const b = new Date(Math.max(last.t, db.pens.at || 0)), p1 = new Date(b.getFullYear(), b.getMonth(), b.getDate() + 1, 9).getTime();
+      add(p1, 'p1', '🖊️ 마지막 펜을 썼어요', `다음 주사는 ${md(due)} (${dow(due)}) 이에요\n그 전에 병원에서 처방 받아 주세요`, 'pen');
+      if (at(-2, 9) > p1 + H && di >= 2) add(at(-2, 9), 'p2', ...NT.p2, 'pen');
+    }
+  }
+  /* 같은 때 둘이면 한 알림으로 */
+  const by = new Map();
+  for (const x of out) { if (!by.has(x.t)) by.set(x.t, []); by.get(x.t).push(x); }
+  const rank = k => ({ s: 0, p: 1, w: 2 }[k[0]]);
+  return [...by.values()].map(g => {
+    g.sort((a, b) => rank(a.k) - rank(b.k));
+    const m = { ...g[0] };
+    for (const o of g.slice(1)) { m.k += o.k[0]; m.body += ' · ' + ALSO[o.k[0]]; }
+    return m;
+  }).sort((a, b) => a.t - b.t).slice(0, 80);
+}
+/* 알림 글은 이 폰 캐시에만 — sw.js 가 알림이 오면 꺼냄 */
+async function noteWrite() {
+  const items = planNotes();
+  try {
+    const c = await caches.open(NOTE);
+    await c.put(new Request('./__notes'), new Response(JSON.stringify({ at: Date.now(), items, test: { title: NT.test[0], body: NT.test[1], go: 'set' } }),
+      { headers: { 'content-type': 'application/json; charset=utf-8' } }));
+  } catch (e) { /* 캐시를 못 쓰면 sw 가 기본 글로 */ }
+  return items;
+}
+async function pushPost(path, body) {
+  try {
+    const r = await fetch(PUSH_URL + path, { method: 'POST', headers: { 'content-type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) });
+    const j = await r.json().catch(() => ({}));
+    return { ok: r.ok && j.ok !== false, gone: !!j.gone, status: r.status, message: j.message || '' };
+  } catch (e) {
+    return { ok: false, status: 0, message: '알림 일꾼에 닿지 않아요 — 인터넷을 봐 주세요' };
+  }
+}
+const planOf = items => items.map(x => ({ t: x.t, k: x.k }));
+const sameKey = (sub, key) => {
+  try { const a = new Uint8Array(sub.options.applicationServerKey), b = unb64u(key); return a.length === b.length && a.every((v, i) => v === b[i]); } catch (e) { return true; }
+};
+async function pushSub(reg, quiet) {
+  const k = await fetch(PUSH_URL + '/key', { cache: 'no-store' }).then(r => r.json()).catch(() => null);
+  if (!k || !k.ok || !k.key) throw new Error('알림 일꾼에 닿지 않아요 — 인터넷을 봐 주세요');
+  const st = pushSt();
+  let sub = await reg.pushManager.getSubscription();
+  if (sub && !sameKey(sub, k.key)) { await sub.unsubscribe().catch(() => { }); sub = null; }   /* 일꾼 열쇠가 바뀌었으면 새로 */
+  if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: unb64u(k.key) });
+  const id = st.id || rid(), key = st.key || rid(), items = await noteWrite(), plan = planOf(items);
+  const r = await pushPost('/sub', { id, key, sub: sub.toJSON(), plan });
+  if (!r.ok) throw new Error(r.message || '알림을 켜지 못했어요');
+  pushPut({ ...pushSt(), on: 1, id, key, vkey: k.key, ep: sub.endpoint, sig: hashStr(JSON.stringify(plan)), at: Date.now() });
+  return quiet;
+}
+/* 켜기 — 누른 그 순간 아이폰이 허락을 묻는다 (첫 await 가 허락 묻기여야 함) */
+async function pushOn() {
+  if (!canPush()) { toast(pushWhy()); return; }
+  let perm = Notification.permission;
+  if (perm === 'default') perm = await Notification.requestPermission();
+  if (perm !== 'granted') { toast('알림이 막혀 있어요 — 아이폰 설정 → 알림 → 마운자로 기록에서 켜 주세요'); renderSet(); return; }
+  toast('알림을 켜는 중…');
+  try {
+    await pushSub(await navigator.serviceWorker.ready);
+    toast('알림을 켰어요 — 시험 알림으로 봐 주세요');
+  } catch (e) {
+    toast(e && e.message && /[가-힣]/.test(e.message) ? e.message : '알림을 켜지 못했어요 — 잠시 뒤 다시 해 주세요');
+  }
+  renderSet();
+}
+async function pushOff() {
+  const st = pushSt();
+  pushPut({ ...st, on: 0, sig: '' });
+  renderSet();
+  if (st.id) pushPost('/off', { id: st.id, key: st.key });
+  try { const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription(); if (sub) await sub.unsubscribe(); } catch (e) { }
+  toast('알림을 껐어요');
+}
+async function pushTest() {
+  const st = pushSt();
+  if (!st.on || !st.id) return;
+  await noteWrite();
+  const r = await pushPost('/test', { id: st.id, key: st.key });
+  toast(r.ok ? '시험 알림을 보냈어요 — 잠금 화면을 봐 주세요' : r.message || '보내지 못했어요');
+  if (r.gone) { pushPut({ ...pushSt(), on: 0 }); renderSet(); }
+}
+/* 저장할 때마다 (0.9초 모아서) · 종류를 바꿀 때 · 돌아올 때 — 목록이 바뀌었으면 보냄 (안 바뀌어도 12시간에 한 번) */
+function pushSoon() { if (DEMO) return; clearTimeout(pushSoon.t); pushSoon.t = setTimeout(() => pushSync(false), 900); }
+async function pushSync(force) {
+  const st = pushSt();
+  if (DEMO || !st.on || !st.id || !canPush()) return;
+  const items = await noteWrite(), plan = planOf(items), sig = hashStr(JSON.stringify(plan));
+  if (!force && sig === st.sig && Date.now() - (st.at || 0) < 12 * H) return;
+  const r = await pushPost('/plan', { id: st.id, key: st.key, plan });
+  if (r.ok) pushPut({ ...pushSt(), sig, at: Date.now() });
+  else if (r.gone) { pushPut({ ...pushSt(), ep: '' }); pushCheck(); }      /* 일꾼이 이 폰을 잊음 → 조용히 다시 넣기 */
+}
+/* 열 때 · 돌아올 때 — 아이폰 설정에서 알림을 껐으면 꺼짐으로 · 알림 주소가 바뀌었으면 다시 넣기 */
+async function pushCheck() {
+  const st = pushSt();
+  if (DEMO || !st.on || !canPush()) return;
+  if (Notification.permission !== 'granted') { pushPut({ ...st, on: 0 }); if (tab === 'set') renderSet(); return; }
+  try {
+    const reg = await navigator.serviceWorker.ready, sub = await reg.pushManager.getSubscription();
+    if (!sub || sub.endpoint !== st.ep) await pushSub(reg, true);
+    else await pushSync(false);
+  } catch (e) { /* 다음에 열 때 다시 */ }
+}
+/* 설정 → 알림 칸 */
+function bellGroup(row) {
+  const st = pushSt(), K = st.kinds, ok = canPush(), on = pushIsOn();
+  const denied = ok && !PUSHDEMO && Notification.permission === 'denied';
+  const sub = on ? ['on', '● 이 폰에 켜짐 — 앱을 닫아도 잠금 화면에'] : denied ? ['bad', '알림이 막혀 있어요 — 아이폰 설정 → 알림에서 켜 주세요'] : ok ? ['', '이 폰은 꺼짐'] : ['', pushWhy()];
+  const kr = (k, ic, b, s) => `<div class="g-row bl${on ? '' : ' dim'}"><span class="gi">${IC[ic]}</span><span class="gl">${b}<small>${s}</small></span>`
+    + `<button class="tg${K[k] !== 0 ? ' on' : ''}" data-act="bell-kind" data-v="${k}" aria-label="${b} 알림" aria-pressed="${K[k] !== 0}"></button></div>`;
+  return `<div class="group" data-mark="27"><div class="g-row bl"><span class="gi">${IC.bell}</span><span class="gl">알림 받기<small class="${sub[0]}">${sub[1]}</small></span>`
+    + `<button class="tg${on ? ' on' : ''}" data-act="bell" aria-label="이 폰 알림" aria-pressed="${on}"${ok ? '' : ' disabled'}></button></div>`
+    + kr('w', 'scale', '몸무게', '안 적었으면 9:00 · 12:30 · 20:00')
+    + kr('s', 'shot', '주사 날', '9:00 · 보통 맞는 때 1시간 뒤 · 다음 날 9:00')
+    + kr('p', 'pen', '펜 처방', db.pens ? '다 쓴 다음 날 · 다음 주사 이틀 전 9:00' : '아래 집에 남은 펜을 세면 알려 드려요')
+    + (on ? row('bell', '시험 알림 보내기', '<span class="chev">›</span>', 'bell-test') : '')
+    + (ok ? '' : row('cal', '캘린더에 매주 주사 알림 넣기', '<span class="chev">›</span>', 'ics'))
+    + `</div><div class="g-foot">적으면 그날 남은 알림은 안 와요 · 알림 글에 몸무게 숫자는 안 넣어요</div>`;
+}
+/* 처음 판 — 홈 화면 앱으로 처음 열 때 한 번 (C320 · 허브와 같음) */
+async function bellAsk(force) {
+  if (!force) {
+    const st = pushSt();
+    if (DEMO || SCREEN || st.asked || st.on || !STANDALONE || !canPush() || Notification.permission !== 'default' || openEl || qs.get('go')) return;
+    /* 알림 일꾼이 아직 없으면 (올리기 전) 묻지 않음 — 다음에 열 때 다시 */
+    const up = await fetch(PUSH_URL + '/ping', { cache: 'no-store', ...(AbortSignal.timeout ? { signal: AbortSignal.timeout(4000) } : {}) }).then(r => r.ok).catch(() => false);
+    if (!up || openEl || pushSt().asked) return;
+    pushPut({ ...pushSt(), asked: 1 });
+  }
+  $('#bellAsk').innerHTML = `<h3>알림을 켜 둘까요?</h3><p>앱을 닫아 두어도 안 적은 날만<br>잠금 화면으로 알려 드려요</p>
+<div class="kinds"><span><span class="gi">${IC.scale}</span>몸무게<small>안 적었으면 9 · 12:30 · 20시</small></span><span><span class="gi">${IC.shot}</span>주사 날<small>아침 · 맞을 때 지나면 또</small></span><span><span class="gi">${IC.pen}</span>펜 다 쓰면 처방<small>다음 날 아침</small></span></div>
+<button class="cta" data-act="bell-yes">알림 켜기</button><button class="later" data-act="bell-later">나중에 — 설정에서 켤 수 있어요</button>`;
+  openSheet('#shBell');
+}
+/* 알림을 누르고 들어옴 — ?go=weight · shot · shot-day&day= · pen · set */
+function goFrom(g, day) {
+  if (!g) return;
+  closeSheet();
+  if (g === 'weight') { go('home'); openWeight(); }
+  else if (g === 'shot') { go('shot'); openShot(); }
+  else if (g === 'shot-day') { go('shot'); openShot(null, /^\d{4}-\d\d-\d\d$/.test(day || '') ? day : ymd(now() - D)); }
+  else if (g === 'pen' || g === 'set') {
+    go('set');
+    if (g === 'pen') { const p = $('#p-set .pens'); if (p) setTimeout(() => p.closest('.group').scrollIntoView({ block: 'center', behavior: MOVE() ? 'smooth' : 'auto' }), 80); }
+  } else go('home');
+  if (!DEMO && /[?&](go|day)=/.test(location.search)) history.replaceState(null, '', location.pathname);
+}
+
 /* ---------- 알림 띠 · 되돌리기 ---------- */
 let undoSnap = null, toastT = null;
 function toast(msg, snap) {
@@ -1511,6 +1756,11 @@ document.addEventListener('click', e => {
     case 'export': exportData(); break;
     case 'import': if (DEMO) toast('보기 자료에서는 안 돼요'); else $('#fileIn').click(); break;
     case 'ics': makeICS(); break;
+    case 'bell': if (DEMO) toast('보기 자료에서는 안 돼요'); else if (b.classList.contains('on')) pushOff(); else pushOn(); break;
+    case 'bell-kind': { const st = pushSt(); st.kinds = { ...st.kinds, [v]: st.kinds[v] === 0 ? 1 : 0 }; pushPut(st); renderSet(); if (!DEMO) pushSync(true); break; }
+    case 'bell-test': if (DEMO) toast('보기 자료에서는 안 돼요'); else pushTest(); break;
+    case 'bell-yes': closeSheet(); if (DEMO) toast('보기 자료에서는 안 돼요'); else pushOn(); break;
+    case 'bell-later': closeSheet(); toast('설정 → 알림에서 언제든 켤 수 있어요'); break;
     case 'reset': if (DEMO) toast('보기 자료에서는 안 돼요'); else resetAll(); break;
     case 'demo-on': location.href = location.pathname + '?demo'; break;
     case 'demo-off': location.href = location.pathname; break;
@@ -1550,6 +1800,7 @@ document.addEventListener('visibilitychange', () => {
   if (document.hidden) { hidAt = Date.now(); return; }
   if (openEl) return;
   ENTER = hidAt && Date.now() - hidAt > 10 * 60e3; render(); ENTER = false;
+  pushCheck();
 });
 DARK_MQ.addEventListener && DARK_MQ.addEventListener('change', () => { if (!openEl) render(); });
 
@@ -1563,10 +1814,16 @@ if (SCREEN === 'sheet-weight') { openWeight(); if (qs.get('typed')) { wTyped = q
 if (SCREEN === 'sheet-day') openDay(qs.get('day') || ymd(now()));
 if (qs.get('scroll')) { window.scrollTo(0, +qs.get('scroll')); mvCheck(); }
 route();
+goFrom(qs.get('go'), qs.get('day'));
+if (SCREEN === 'bell') bellAsk(true);
 freezeNow();
-window.__mj = { PK, levelAt: t => levelAt(t, shotsSorted()), schedule, recommend, now };
+window.__mj = { PK, levelAt: t => levelAt(t, shotsSorted()), schedule, recommend, now, planNotes, pushSt };
 /* 인터넷 없이도 열리게 — https 주소에서만 (PC 개발 화면에서는 안 씀) */
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('./sw.js').catch(() => { });
+/* 🔔 알림을 눌렀는데 앱이 이미 열려 있으면 sw 가 쪽지로 '어디로' 를 알려 줌 */
+if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', e => { const m = e.data || {}; if (m.mj === 'go') goFrom(m.go, m.day); });
+pushCheck();
+setTimeout(() => bellAsk(false), 900);
 })();
 </script>
 </body>
